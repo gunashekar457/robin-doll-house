@@ -29,6 +29,7 @@ public class carry : MonoBehaviour
     private void Awake()
     {
         s_instance = this;
+        firedDollCount = 0;
     }
 
     void Update()

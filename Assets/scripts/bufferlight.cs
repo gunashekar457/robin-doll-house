@@ -38,14 +38,13 @@ public class bufferlight : MonoBehaviour
     {
         while (true)
         {
-
+            for (int i = 0; i < flickerCount; i++)
             {
                 targetLight.enabled = true;
                 yield return new WaitForSeconds(flickerDuration / 2);
                 targetLight.enabled = false;
                 yield return new WaitForSeconds(flickerDuration / 2);
             }
-
 
             yield return new WaitForSeconds(intervalBetweenIterations);
         }

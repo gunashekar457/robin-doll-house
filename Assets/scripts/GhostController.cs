@@ -19,18 +19,24 @@ public class GhostController : MonoBehaviour
 
     public float hauntSpeed = 3f; // Adjust this to control the ghost's speed while haunting
 
+    private bool isCaught = false;
+    private static readonly Vector3 CatchCameraEndPos = new Vector3(72.57f, 38.37f, 32.98f);
+
     public void Start()
     {
         navMeshAgent = GetComponent<NavMeshAgent>();
-        anim = anim.GetComponent<Animator>();
-        
-        cam.SetActive(false);
+        if (anim != null)
+            anim = anim.GetComponent<Animator>();
 
+        if (cam != null)
+            cam.SetActive(false);
     }
 
     public void Update()
     {
-        if (carry.Instance.dollc != 0)
+        if (isCaught) return;
+
+        if (carry.Instance != null && carry.Instance.dollc != 0)
         {
             isHaunting = true;
         }
@@ -68,18 +74,66 @@ public class GhostController : MonoBehaviour
     }
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.tag == "Player")
+        if (isCaught || !other.gameObject.CompareTag("Player")) return;
+
+        isCaught = true;
+        isHaunting = false;
+
+        if (navMeshAgent != null)
         {
-
-            cam1.SetActive(false);
-            cam.SetActive(true);
-            scream.Play();
-            StartCoroutine(DisplayPanelAfterDelay());
-          
-            
-            
-
+            navMeshAgent.ResetPath();
+            navMeshAgent.enabled = false;
         }
+
+        // Position the ghost in front of the gameover camera animation (which ends at 72.57, 38.37, 32.98 facing +Z)
+        Vector3 ghostPos = CatchCameraEndPos + Vector3.forward * 2.2f;
+        transform.position = ghostPos;
+        transform.rotation = Quaternion.LookRotation(Vector3.back);
+
+        if (anim != null)
+            anim.Play("Yelling Out");
+
+        // Align the ghost's upper body / face with the camera height using its actual renderer bounds
+        SkinnedMeshRenderer[] skinnedRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        foreach (SkinnedMeshRenderer smr in skinnedRenderers)
+        {
+            smr.updateWhenOffscreen = true;
+        }
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length > 0)
+        {
+            Bounds combinedBounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                combinedBounds.Encapsulate(renderers[i].bounds);
+            }
+            float faceY = combinedBounds.min.y + combinedBounds.size.y * 0.8f;
+            float yOffset = CatchCameraEndPos.y - faceY;
+            transform.position += new Vector3(0f, yOffset, 0f);
+        }
+
+        if (cam1 != null) cam1.SetActive(false);
+        if (cam != null)
+        {
+            cam.SetActive(true);
+
+            // Ensure there is a light on the jumpscare camera so the ghost is visible in HDRP
+            Light catchLight = cam.GetComponentInChildren<Light>();
+            if (catchLight == null)
+            {
+                GameObject lightObj = new GameObject("CatchLight");
+                lightObj.transform.SetParent(cam.transform, false);
+                catchLight = lightObj.AddComponent<Light>();
+                catchLight.type = LightType.Point;
+                catchLight.range = 10f;
+                catchLight.intensity = 600f;
+                catchLight.color = Color.white;
+            }
+        }
+        if (scream != null) scream.Play();
+
+        StartCoroutine(DisplayPanelAfterDelay());
     }
     private IEnumerator DisplayPanelAfterDelay()
     {

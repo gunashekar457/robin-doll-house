@@ -12,8 +12,6 @@ public class colorbreathing : MonoBehaviour
 
     public float duration = 2f; // Time in seconds for each color change
 
-    private bool isBreathing = false;
-
     private void Start()
     {
         StartCoroutine(BreathTitleColor());
@@ -23,18 +21,8 @@ public class colorbreathing : MonoBehaviour
     {
         while (true) // Infinite loop to keep the effect going
         {
-            if (!isBreathing)
-            {
-                isBreathing = true;
-                yield return LerpTitleColor(color1, color2, duration);
-                isBreathing = false;
-            }
-            else
-            {
-                isBreathing = true;
-                yield return LerpTitleColor(color2, color1, duration);
-                isBreathing = false;
-            }
+            yield return LerpTitleColor(color1, color2, duration);
+            yield return LerpTitleColor(color2, color1, duration);
         }
     }
 
